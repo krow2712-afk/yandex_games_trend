@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TREND MASTER — Симулятор Трейдера</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700&display=swap');
+
+:root {
+  --bg: #0a0d13;
+  --surface: #111520;
+  --surface2: #161c2e;
+  --border: rgba(255,255,255,0.06);
+  --green: #00e676;
+  --green-dim: rgba(0,230,118,0.15);
+  --red: #ff3d5a;
+  --red-dim: rgba(255,61,90,0.15);
+  --gold: #ffc107;
+  --gold-dim: rgba(255,193,7,0.12);
+  --blue: #448aff;
+  --text: #e8eaf6;
+  --text-dim: rgba(232,234,246,0.4);
+  --mono: 'Space Mono', monospace;
+  --display: 'Bebas Neue', cursive;
+  --body: 'DM Sans', sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: var(--bg);
+  font-family: var(--body);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* Grid background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(68,138,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(68,138,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.wrapper {
+  position: relative;
+  z-index: 1;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+}
+
+/* Header */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.logo {
+  font-family: var(--display);
+  font-size: 32px;
+  letter-spacing: 3px;
+  background: linear-gradient(135deg, var(--gold), #ff9800);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1;
+}
+
+.logo-sub {
+  font-size: 10px;
+  letter-spacing: 4px;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  margin-top: 2px;
+}
+
+.balance-box {
+  text-align: right;
+}
+
+.balance-label {
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  margin-bottom: 2px;
+}
+
+.balance-val {
+  font-family: var(--display);
+  font-size: 34px;
+  letter-spacing: 2px;
+  color: var(--gold);
+  text-shadow: 0 0 20px rgba(255,193,7,0.4);
+  transition: color 0.3s;
+}
+
+/* Stats row */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--accent-color, var(--blue));
+  opacity: 0.6;
+}
+
+.stat-label {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  margin-bottom: 5px;
+}
+
+.stat-val {
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent-color, var(--text));
+}
+
+/* Chart area */
+.chart-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 16px;
+  position: relative;
+}
+
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.asset-name {
+  font-family: var(--display);
+  font-size: 28px;
+  letter-spacing: 2px;
+  color: var(--text);
+}
+
+.asset-price-box {
+  text-align: right;
+}
+
+.asset-price {
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.asset-change {
+  font-family: var(--mono);
+  font-size: 13px;
+  margin-top: 2px;
+}
+
+canvas#chartCanvas {
+  display: block;
+  width: 100%;
+  height: 200px;
+  border-radius: 6px;
+}
+
+/* Bet zone */
+.bet-zone {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.bet-label {
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  margin-bottom: 14px;
+}
+
+.bet-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.bet-preset {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 1px;
+}
+
+.bet-preset:hover, .bet-preset.active {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: var(--gold-dim);
+}
+
+.bet-input-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.bet-input {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 16px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 18px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.bet-input:focus { border-color: var(--gold); }
+
+.bet-input::placeholder { color: var(--text-dim); }
+
+.multiplier-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.mult-btn {
+  flex: 1;
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+
+.mult-btn:hover {
+  border-color: rgba(255,255,255,0.3);
+  color: var(--text);
+}
+
+/* Direction buttons */
+.direction-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.dir-btn {
+  padding: 20px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  font-family: var(--display);
+  font-size: 28px;
+  letter-spacing: 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.dir-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.dir-btn .dir-icon { font-size: 32px; line-height: 1; }
+.dir-btn .dir-odds {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 2px;
+  opacity: 0.7;
+}
+
+.btn-up {
+  background: var(--green-dim);
+  border-color: rgba(0,230,118,0.3);
+  color: var(--green);
+}
+.btn-up::before { background: radial-gradient(circle at center, rgba(0,230,118,0.15), transparent); }
+.btn-up:hover { border-color: var(--green); box-shadow: 0 0 30px rgba(0,230,118,0.2); transform: translateY(-2px); }
+.btn-up:hover::before { opacity: 1; }
+
+.btn-down {
+  background: var(--red-dim);
+  border-color: rgba(255,61,90,0.3);
+  color: var(--red);
+}
+.btn-down::before { background: radial-gradient(circle at center, rgba(255,61,90,0.15), transparent); }
+.btn-down:hover { border-color: var(--red); box-shadow: 0 0 30px rgba(255,61,90,0.2); transform: translateY(-2px); }
+.btn-down:hover::before { opacity: 1; }
+
+.dir-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* Result overlay */
+.result-banner {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.result-banner.show {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.result-banner.win {
+  background: rgba(0,20,10,0.92);
+  border: 2px solid var(--green);
+  box-shadow: 0 0 60px rgba(0,230,118,0.3);
+}
+
+.result-banner.lose {
+  background: rgba(20,0,5,0.92);
+  border: 2px solid var(--red);
+  box-shadow: 0 0 60px rgba(255,61,90,0.3);
+}
+
+.result-icon { font-size: 60px; margin-bottom: 10px; }
+.result-title {
+  font-family: var(--display);
+  font-size: 52px;
+  letter-spacing: 4px;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+.result-banner.win .result-title { color: var(--green); }
+.result-banner.lose .result-title { color: var(--red); }
+
+.result-amount {
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 20px;
+}
+
+.result-continue {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 3px;
+  padding: 12px 32px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.result-banner.win .result-continue {
+  background: var(--green);
+  color: #000;
+}
+.result-banner.lose .result-continue {
+  background: var(--red);
+  color: #fff;
+}
+
+/* Shop */
+.shop-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.shop-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.section-title {
+  font-family: var(--display);
+  font-size: 22px;
+  letter-spacing: 2px;
+  color: var(--text);
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.shop-item {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+}
+
+.shop-item:hover:not(.owned):not(.locked) {
+  border-color: var(--gold);
+  transform: translateY(-2px);
+}
+
+.shop-item.owned {
+  border-color: rgba(0,230,118,0.4);
+  background: rgba(0,230,118,0.05);
+  cursor: default;
+}
+
+.shop-item.locked {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.item-icon { font-size: 28px; margin-bottom: 8px; }
+.item-name {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 4px;
+  color: var(--text);
+}
+.item-desc {
+  font-size: 11px;
+  color: var(--text-dim);
+  line-height: 1.4;
+  margin-bottom: 8px;
+}
+.item-price {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.item-price.owned { color: var(--green); }
+
+.owned-badge {
+  position: absolute;
+  top: 8px; right: 8px;
+  font-size: 10px;
+  color: var(--green);
+  font-family: var(--mono);
+  letter-spacing: 1px;
+}
+
+/* Streak */
+.streak-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+  align-items: center;
+}
+
+.streak-dot {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  transition: all 0.3s;
+}
+
+.streak-dot.win { background: var(--green-dim); border-color: var(--green); }
+.streak-dot.lose { background: var(--red-dim); border-color: var(--red); }
+
+.streak-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-left: 6px;
+  letter-spacing: 1px;
+}
+
+/* News ticker */
+.news-bar {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  overflow: hidden;
+}
+
+.news-tag {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--gold);
+  background: var(--gold-dim);
+  padding: 3px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.news-text {
+  font-size: 13px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Progress/level */
+.level-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.level-badge {
+  font-family: var(--display);
+  font-size: 18px;
+  letter-spacing: 2px;
+  color: var(--gold);
+}
+
+.xp-bar-track {
+  background: var(--surface2);
+  height: 5px;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+
+.xp-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold), #ff9800);
+  border-radius: 3px;
+  transition: width 0.5s ease;
+  box-shadow: 0 0 8px rgba(255,193,7,0.5);
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 20px;
+  font-family: var(--mono);
+  font-size: 13px;
+  z-index: 100;
+  transform: translateX(120%);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  max-width: 280px;
+}
+
+.toast.show { transform: translateX(0); }
+
+/* Animations */
+@keyframes pulse-green {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(0,230,118,0.4); }
+  50% { box-shadow: 0 0 0 10px transparent; }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+@keyframes pop {
+  0% { transform: scale(0.8); opacity: 0; }
+  60% { transform: scale(1.05); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.pop { animation: pop 0.4s ease forwards; }
+.shake { animation: shake 0.4s ease; }
+
+/* Mobile */
+@media (max-width: 600px) {
+  .stats-row { grid-template-columns: 1fr 1fr; }
+  .dir-btn { padding: 14px; font-size: 22px; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+
+  <!-- Header -->
+  <div class="header">
+    <div>
+      <div class="logo">TREND MASTER</div>
+      <div class="logo-sub">/ СИМУЛЯТОР ТРЕЙДЕРА /</div>
+    </div>
+    <div class="balance-box">
+      <div class="balance-label">БАЛАНС</div>
+      <div class="balance-val" id="balanceDisplay">100</div>
+    </div>
+  </div>
+
+  <!-- Level/XP -->
+  <div class="level-row">
+    <div class="level-badge" id="levelDisplay">JUNIOR TRADER</div>
+    <div style="font-family:var(--mono);font-size:11px;color:var(--text-dim)" id="xpDisplay">XP: 0 / 500</div>
+  </div>
+  <div class="xp-bar-track">
+    <div class="xp-bar-fill" id="xpBar" style="width:0%"></div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card" style="--accent-color: var(--green)">
+      <div class="stat-label">СЕРИЯ</div>
+      <div class="stat-val" id="streakDisplay" style="color:var(--green)">0</div>
+    </div>
+    <div class="stat-card" style="--accent-color: var(--blue)">
+      <div class="stat-label">РАУНДЫ</div>
+      <div class="stat-val" id="roundsDisplay" style="color:var(--blue)">0</div>
+    </div>
+    <div class="stat-card" style="--accent-color: var(--gold)">
+      <div class="stat-label">МАКС СЕРИЯ</div>
+      <div class="stat-val" id="maxStreakDisplay" style="color:var(--gold)">0</div>
+    </div>
+    <div class="stat-card" style="--accent-color: var(--red)">
+      <div class="stat-label">WIN RATE</div>
+      <div class="stat-val" id="winrateDisplay" style="color:var(--red)">—</div>
+    </div>
+  </div>
+
+  <!-- News -->
+  <div class="news-bar">
+    <div class="news-tag">НОВОСТИ</div>
+    <div class="news-text" id="newsText">Рынки открылись. Начинается торговая сессия...</div>
+  </div>
+
+  <!-- Chart -->
+  <div class="chart-panel" style="position:relative">
+    <div class="chart-header">
+      <div>
+        <div class="asset-name" id="assetName">BTC/USDT</div>
+        <div style="font-size:11px;color:var(--text-dim);font-family:var(--mono);letter-spacing:2px" id="assetTag">CRYPTO · 1m</div>
+      </div>
+      <div class="asset-price-box">
+        <div class="asset-price" id="assetPrice" style="color:var(--green)">$0.00</div>
+        <div class="asset-change" id="assetChange" style="color:var(--green)">+0.00%</div>
+      </div>
+    </div>
+    <canvas id="chartCanvas" height="200"></canvas>
+
+    <!-- Result overlay -->
+    <div class="result-banner" id="resultBanner">
+      <div class="result-icon" id="resultIcon">🚀</div>
+      <div class="result-title" id="resultTitle">ПРОФИТ!</div>
+      <div class="result-amount" id="resultAmount">+500 монет</div>
+      <button class="result-continue" id="resultContinue" onclick="continueRound()">СЛЕДУЮЩИЙ РАУНД →</button>
+    </div>
+  </div>
+
+  <!-- Streak -->
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+    <div class="streak-row" id="streakRow">
+      <div class="streak-dot" id="s0">—</div>
+      <div class="streak-dot" id="s1">—</div>
+      <div class="streak-dot" id="s2">—</div>
+      <div class="streak-dot" id="s3">—</div>
+      <div class="streak-dot" id="s4">—</div>
+    </div>
+    <div class="streak-label" id="streakBonus"></div>
+  </div>
+
+  <!-- Bet zone -->
+  <div class="bet-zone">
+    <div class="bet-label">СТАВКА</div>
+    <div class="bet-row" id="presetRow">
+      <button class="bet-preset" onclick="setPreset(10)">10</button>
+      <button class="bet-preset" onclick="setPreset(25)">25</button>
+      <button class="bet-preset" onclick="setPreset(50)">50</button>
+      <button class="bet-preset" onclick="setPreset(100)">100</button>
+      <button class="bet-preset" onclick="setPreset(500)">500</button>
+      <button class="bet-preset" onclick="setPreset('all')">ВСЁ</button>
+    </div>
+    <div class="bet-input-row">
+      <input class="bet-input" id="betInput" type="number" min="1" placeholder="Введи ставку..." value="10">
+    </div>
+    <div class="multiplier-row">
+      <button class="mult-btn" onclick="multiplyBet(0.5)">½</button>
+      <button class="mult-btn" onclick="multiplyBet(2)">×2</button>
+      <button class="mult-btn" onclick="multiplyBet(5)">×5</button>
+      <button class="mult-btn" onclick="multiplyBet(10)">×10</button>
+    </div>
+    <div class="direction-row">
+      <button class="dir-btn btn-up" id="btnUp" onclick="placeBet('up')">
+        <span class="dir-icon">▲</span>
+        ВВЕРХ
+        <span class="dir-odds" id="oddsUp">×1.85</span>
+      </button>
+      <button class="dir-btn btn-down" id="btnDown" onclick="placeBet('down')">
+        <span class="dir-icon">▼</span>
+        ВНИЗ
+        <span class="dir-odds" id="oddsDown">×1.85</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Shop -->
+  <div class="shop-panel">
+    <div class="shop-header">
+      <div class="section-title">🏪 УЛУЧШЕНИЯ</div>
+      <div style="font-size:12px;color:var(--text-dim);font-family:var(--mono)" id="shopInfo">Прокачай своего трейдера</div>
+    </div>
+    <div class="shop-grid" id="shopGrid"></div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ========== GAME STATE ==========
+const LEVELS = [
+  { name: 'JUNIOR TRADER',   xp: 0    },
+  { name: 'ANALYST',         xp: 500  },
+  { name: 'DAY TRADER',      xp: 1500 },
+  { name: 'FUND MANAGER',    xp: 4000 },
+  { name: 'HEDGE FUND PRO',  xp: 9000 },
+  { name: 'WALL ST. LEGEND', xp: 20000},
+  { name: 'MARKET GOD',      xp: 50000},
+];
+
+const UPGRADES = [
+  { id: 'insider',   icon: '🔍', name: 'Инсайдер',     desc: 'Подсказка: показывает вероятность направления',   price: 300,   effect: 'hint'      },
+  { id: 'risk',      icon: '🛡', name: 'Риск-менеджер', desc: 'Страховка: возвращает 30% ставки при проигрыше', price: 600,   effect: 'insurance' },
+  { id: 'analyst',   icon: '📊', name: 'Аналитик',      desc: 'Коэффициент ×2.2 вместо ×1.85',                 price: 1000,  effect: 'odds'      },
+  { id: 'news',      icon: '📰', name: 'Новостной бот',  desc: 'Расширенные новости с подсказками рынка',        price: 800,   effect: 'news'      },
+  { id: 'doublewin', icon: '⚡', name: 'Double Down',    desc: 'Возможность удвоить выигрыш 1 раз за раунд',    price: 2000,  effect: 'double'    },
+  { id: 'autobet',   icon: '🤖', name: 'Авто-стратег',  desc: 'Бонус +50% к выигрышу при серии 3+',            price: 1500,  effect: 'series'    },
+  { id: 'vip',       icon: '💎', name: 'VIP Аккаунт',   desc: 'Открывает активы: Gold, Oil, EUR/USD',           price: 5000,  effect: 'assets'    },
+  { id: 'quantum',   icon: '🧠', name: 'Квант. анализ', desc: 'Иногда точно предсказывает исход',               price: 15000, effect: 'quantum'   },
+];
+
+const ASSETS_BASIC = [
+  { name: 'BTC/USDT', tag: 'CRYPTO · 1m', base: 65000, vol: 0.04 },
+  { name: 'ETH/USDT', tag: 'CRYPTO · 1m', base: 3200,  vol: 0.05 },
+  { name: 'AAPL',     tag: 'STOCK · 1m',  base: 189,   vol: 0.02 },
+  { name: 'TSLA',     tag: 'STOCK · 1m',  base: 240,   vol: 0.06 },
+];
+const ASSETS_VIP = [
+  { name: 'GOLD',     tag: 'COMMODITY',   base: 2340,  vol: 0.015 },
+  { name: 'OIL/USD',  tag: 'COMMODITY',   base: 82,    vol: 0.03  },
+  { name: 'EUR/USD',  tag: 'FOREX · 1m',  base: 1.08,  vol: 0.008 },
+];
+
+const NEWS_POOL = [
+  '🔥 Крипторынок готовится к крупному движению',
+  '📈 Институционалы наращивают позиции',
+  '⚠️ Высокая волатильность — торгуй осторожно',
+  '🏦 ФРС не изменил ставку — рынки в ожидании',
+  '💹 Объём торгов вырос на 340% за сутки',
+  '🚀 Бычий тренд продолжается третью неделю',
+  '📉 Медведи давят — возможна коррекция',
+  '🌐 Геополитика влияет на нефтяные котировки',
+  '💰 Крупный кит переместил $500M в стейблкоины',
+  '📊 RSI на уровне перекупленности — осторожно',
+  '🎯 Технический анализ указывает на пробой',
+  '🔔 Важный уровень поддержки близко',
+];
+
+const NEWS_HINT = [
+  '📈 Инсайдеры видят признаки роста',
+  '📉 Умные деньги выходят из позиций',
+  '🔮 Нейросеть предсказывает коррекцию',
+  '💎 Накопление на нижних уровнях',
+];
+
+let state = {
+  balance: 100,
+  xp: 0,
+  level: 0,
+  streak: 0,
+  maxStreak: 0,
+  rounds: 0,
+  wins: 0,
+  streakHistory: [],
+  owned: [],
+  currentAsset: null,
+  chartData: [],
+  phase: 'betting', // betting | animating | result
+  pendingBet: null,
+  pendingDirection: null,
+  doubleUsed: false,
+};
+
+// ========== CHART ==========
+const canvas = document.getElementById('chartCanvas');
+const ctx = canvas.getContext('2d');
+let chartAnimFrame = null;
+
+function generateChart(assetBase, vol) {
+  const n = 50;
+  let price = assetBase * (0.97 + Math.random() * 0.06);
+  const data = [price];
+  // Add some trend bias
+  const trendBias = (Math.random() - 0.5) * 0.002;
+  for (let i = 1; i < n; i++) {
+    const change = (Math.random() - 0.5 + trendBias) * vol * price;
+    price = Math.max(price * 0.5, price + change);
+    data.push(price);
+  }
+  return data;
+}
+
+function drawChart(data, revealedIndex, newBar = null) {
+  const W = canvas.offsetWidth;
+  const H = canvas.offsetHeight;
+  canvas.width = W; canvas.height = H;
+
+  if (data.length === 0) return;
+
+  const allData = newBar !== null ? [...data, newBar] : data;
+  const visibleData = allData.slice(0, revealedIndex + 1);
+  const minP = Math.min(...visibleData) * 0.995;
+  const maxP = Math.max(...visibleData) * 1.005;
+  const range = maxP - minP || 1;
+
+  const px = i => (i / (allData.length - 1)) * (W - 40) + 20;
+  const py = v => H - 30 - ((v - minP) / range) * (H - 50);
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = 10 + (i / 4) * (H - 40);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  if (visibleData.length < 2) return;
+
+  const lastVal = visibleData[visibleData.length - 1];
+  const firstVal = visibleData[0];
+  const isUp = lastVal >= firstVal;
+  const mainColor = isUp ? '#00e676' : '#ff3d5a';
+
+  // Gradient fill
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, isUp ? 'rgba(0,230,118,0.18)' : 'rgba(255,61,90,0.18)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.beginPath();
+  ctx.moveTo(px(0), py(visibleData[0]));
+  for (let i = 1; i < visibleData.length; i++) ctx.lineTo(px(i), py(visibleData[i]));
+  ctx.lineTo(px(visibleData.length - 1), H);
+  ctx.lineTo(px(0), H);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Line
+  ctx.beginPath();
+  ctx.moveTo(px(0), py(visibleData[0]));
+  for (let i = 1; i < visibleData.length; i++) ctx.lineTo(px(i), py(visibleData[i]));
+  ctx.strokeStyle = mainColor;
+  ctx.lineWidth = 2.5;
+  ctx.shadowColor = mainColor;
+  ctx.shadowBlur = 8;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Current price dot
+  const lastIdx = visibleData.length - 1;
+  ctx.beginPath();
+  ctx.arc(px(lastIdx), py(lastVal), 5, 0, Math.PI * 2);
+  ctx.fillStyle = mainColor;
+  ctx.shadowColor = mainColor;
+  ctx.shadowBlur = 16;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Price labels on right
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  ctx.font = '10px Space Mono, monospace';
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 3; i++) {
+    const v = minP + (range * i / 3);
+    const y = py(v);
+    if (y > 10 && y < H - 10) {
+      ctx.fillText(formatPrice(v), W - 2, y + 4);
+    }
+  }
+}
+
+function formatPrice(v) {
+  if (v >= 1000) return '$' + v.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  if (v >= 10) return '$' + v.toFixed(2);
+  return '$' + v.toFixed(4);
+}
+
+// ========== GAME LOGIC ==========
+function pickAsset() {
+  const pool = state.owned.includes('vip')
+    ? [...ASSETS_BASIC, ...ASSETS_VIP]
+    : ASSETS_BASIC;
+  state.currentAsset = pool[Math.floor(Math.random() * pool.length)];
+}
+
+function startRound() {
+  state.phase = 'betting';
+  state.doubleUsed = false;
+  pickAsset();
+  const a = state.currentAsset;
+  state.chartData = generateChart(a.base, a.vol);
+
+  // Determine actual outcome secretly
+  state.trueOutcome = Math.random() > 0.45 ? 'up' : 'down';
+
+  // Build future bar already
+  const lastPrice = state.chartData[state.chartData.length - 1];
+  const delta = a.vol * lastPrice * (state.trueOutcome === 'up' ? 1 : -1) * (0.5 + Math.random() * 0.8);
+  state.futurePrice = lastPrice + delta;
+
+  drawChart(state.chartData, state.chartData.length - 1);
+  updateAssetUI(state.chartData);
+  updateButtons(true);
+  updateHint();
+  updateNews();
+  document.getElementById('resultBanner').classList.remove('show', 'win', 'lose');
+}
+
+function updateAssetUI(data) {
+  const a = state.currentAsset;
+  const cur = data[data.length - 1];
+  const prev = data[0];
+  const pct = ((cur - prev) / prev * 100).toFixed(2);
+  const isUp = cur >= prev;
+  document.getElementById('assetName').textContent = a.name;
+  document.getElementById('assetTag').textContent = a.tag;
+  document.getElementById('assetPrice').textContent = formatPrice(cur);
+  document.getElementById('assetPrice').style.color = isUp ? 'var(--green)' : 'var(--red)';
+  document.getElementById('assetChange').textContent = (isUp ? '+' : '') + pct + '%';
+  document.getElementById('assetChange').style.color = isUp ? 'var(--green)' : 'var(--red)';
+}
+
+function getOdds() {
+  let base = state.owned.includes('analyst') ? 2.2 : 1.85;
+  if (state.owned.includes('series') && state.streak >= 3) base *= 1.5;
+  return base.toFixed(2);
+}
+
+function updateHint() {
+  const odds = getOdds();
+  document.getElementById('oddsUp').textContent = '×' + odds;
+  document.getElementById('oddsDown').textContent = '×' + odds;
+
+  if (state.owned.includes('insider') || state.owned.includes('quantum')) {
+    let showHint = false;
+    let hintDir = state.trueOutcome;
+
+    if (state.owned.includes('quantum') && Math.random() < 0.4) {
+      showHint = true;
+    } else if (state.owned.includes('insider') && Math.random() < 0.6) {
+      showHint = true;
+    }
+
+    if (showHint) {
+      const btnUp = document.getElementById('btnUp');
+      const btnDown = document.getElementById('btnDown');
+      if (hintDir === 'up') {
+        btnUp.style.boxShadow = '0 0 20px rgba(0,230,118,0.5)';
+        btnDown.style.boxShadow = '';
+      } else {
+        btnDown.style.boxShadow = '0 0 20px rgba(255,61,90,0.5)';
+        btnUp.style.boxShadow = '';
+      }
+      return;
+    }
+  }
+  document.getElementById('btnUp').style.boxShadow = '';
+  document.getElementById('btnDown').style.boxShadow = '';
+}
+
+function updateNews() {
+  const pool = state.owned.includes('news')
+    ? [...NEWS_POOL, ...NEWS_HINT]
+    : NEWS_POOL;
+  document.getElementById('newsText').textContent = pool[Math.floor(Math.random() * pool.length)];
+}
+
+function placeBet(direction) {
+  if (state.phase !== 'betting') return;
+  const bet = parseInt(document.getElementById('betInput').value) || 0;
+  if (bet < 1) { showToast('❌ Минимальная ставка: 1 монета'); return; }
+  if (bet > state.balance) { showToast('❌ Недостаточно монет!'); return; }
+
+  state.pendingBet = bet;
+  state.pendingDirection = direction;
+  state.phase = 'animating';
+  updateButtons(false);
+  animateResult();
+}
+
+function animateResult() {
+  const n = state.chartData.length;
+  let i = 0;
+  const steps = 30;
+
+  function frame() {
+    i++;
+    const progress = i / steps;
+    const curPrice = state.chartData[n - 1] + (state.futurePrice - state.chartData[n - 1]) * progress;
+
+    const displayData = [...state.chartData];
+    drawChart(displayData, displayData.length - 1, curPrice);
+
+    const isUp = curPrice >= state.chartData[n - 1];
+    document.getElementById('assetPrice').textContent = formatPrice(curPrice);
+    document.getElementById('assetPrice').style.color = isUp ? 'var(--green)' : 'var(--red)';
+
+    if (i < steps) {
+      chartAnimFrame = requestAnimationFrame(frame);
+    } else {
+      state.chartData.push(state.futurePrice);
+      resolveRound();
+    }
+  }
+
+  chartAnimFrame = requestAnimationFrame(frame);
+}
+
+function resolveRound() {
+  const won = state.pendingDirection === state.trueOutcome;
+  state.rounds++;
+
+  let delta = 0;
+  const odds = parseFloat(getOdds());
+
+  if (won) {
+    delta = Math.floor(state.pendingBet * odds);
+    state.balance += delta;
+    state.wins++;
+    state.streak++;
+    state.maxStreak = Math.max(state.maxStreak, state.streak);
+    state.xp += 50 + state.streak * 20;
+  } else {
+    let loss = state.pendingBet;
+    if (state.owned.includes('risk')) {
+      const refund = Math.floor(loss * 0.3);
+      loss -= refund;
+      showToast(`🛡 Страховка вернула ${refund} монет`);
+    }
+    delta = -loss;
+    state.balance -= loss;
+    state.streak = 0;
+    state.xp += 10;
+  }
+
+  state.streakHistory.unshift(won ? 'win' : 'lose');
+  if (state.streakHistory.length > 5) state.streakHistory.pop();
+
+  updateStreakUI();
+  updateLevelUI();
+  updateHUD();
+  showResult(won, delta);
+  state.phase = 'result';
+
+  if (state.balance <= 0) {
+    setTimeout(() => showToast('💀 Банкрот! Начинаем заново...'), 1500);
+    setTimeout(() => { state.balance = 100; updateHUD(); }, 2500);
+  }
+}
+
+function showResult(won, delta) {
+  const banner = document.getElementById('resultBanner');
+  banner.classList.add('show', won ? 'win' : 'lose');
+
+  document.getElementById('resultIcon').textContent = won ? (state.streak >= 3 ? '🚀' : '✅') : '💥';
+  document.getElementById('resultTitle').textContent = won
+    ? (state.streak >= 5 ? 'СЕРИЯ!' : 'ПРОФИТ!')
+    : 'УБЫТОК';
+  document.getElementById('resultAmount').textContent =
+    (won ? '+' : '') + delta.toLocaleString() + ' монет';
+  document.getElementById('resultAmount').style.color = won ? 'var(--green)' : 'var(--red)';
+
+  // Double down button
+  const cont = document.getElementById('resultContinue');
+  if (won && state.owned.includes('doublewin') && !state.doubleUsed) {
+    cont.textContent = '⚡ УДВОИТЬ → СЛЕДУЮЩИЙ';
+    cont.onclick = () => { doubleDown(delta); };
+  } else {
+    cont.textContent = 'СЛЕДУЮЩИЙ РАУНД →';
+    cont.onclick = () => continueRound();
+  }
+}
+
+function doubleDown(lastDelta) {
+  state.doubleUsed = true;
+  const won2 = Math.random() > 0.5;
+  if (won2) {
+    state.balance += lastDelta;
+    showToast('⚡ УДВОЕНИЕ СРАБОТАЛО! +' + lastDelta + ' монет');
+  } else {
+    state.balance -= lastDelta;
+    showToast('💥 Удвоение провалилось...');
+  }
+  updateHUD();
+  document.getElementById('resultContinue').textContent = 'СЛЕДУЮЩИЙ РАУНД →';
+  document.getElementById('resultContinue').onclick = () => continueRound();
+}
+
+function continueRound() {
+  startRound();
+}
+
+// ========== SHOP ==========
+function renderShop() {
+  const grid = document.getElementById('shopGrid');
+  grid.innerHTML = '';
+  UPGRADES.forEach(u => {
+    const owned = state.owned.includes(u.id);
+    const canAfford = state.balance >= u.price;
+    const div = document.createElement('div');
+    div.className = 'shop-item' + (owned ? ' owned' : '') + (!canAfford && !owned ? ' locked' : '');
+    div.innerHTML = `
+      <div class="item-icon">${u.icon}</div>
+      <div class="item-name">${u.name}</div>
+      <div class="item-desc">${u.desc}</div>
+      <div class="item-price ${owned ? 'owned' : ''}">${owned ? '✓ КУПЛЕНО' : u.price.toLocaleString() + ' 🪙'}</div>
+      ${owned ? '<div class="owned-badge">✓</div>' : ''}
+    `;
+    if (!owned) div.onclick = () => buyUpgrade(u);
+    grid.appendChild(div);
+  });
+}
+
+function buyUpgrade(u) {
+  if (state.owned.includes(u.id)) return;
+  if (state.balance < u.price) { showToast('❌ Недостаточно монет!'); return; }
+  state.balance -= u.price;
+  state.owned.push(u.id);
+  updateHUD();
+  renderShop();
+  showToast(`${u.icon} ${u.name} — куплено!`);
+  if (u.effect === 'odds' || u.effect === 'hint' || u.effect === 'quantum') updateHint();
+}
+
+// ========== UI HELPERS ==========
+function updateHUD() {
+  const fmt = v => v >= 1e6
+    ? (v/1e6).toFixed(2) + 'M'
+    : v >= 1e3
+    ? (v/1e3).toFixed(1) + 'K'
+    : v.toFixed(0);
+
+  document.getElementById('balanceDisplay').textContent = fmt(state.balance);
+  document.getElementById('streakDisplay').textContent = state.streak;
+  document.getElementById('roundsDisplay').textContent = state.rounds;
+  document.getElementById('maxStreakDisplay').textContent = state.maxStreak;
+  const wr = state.rounds > 0 ? Math.round(state.wins / state.rounds * 100) + '%' : '—';
+  document.getElementById('winrateDisplay').textContent = wr;
+  renderShop();
+}
+
+function updateStreakUI() {
+  for (let i = 0; i < 5; i++) {
+    const dot = document.getElementById('s' + i);
+    const h = state.streakHistory[4 - i];
+    dot.className = 'streak-dot' + (h ? ' ' + h : '');
+    dot.textContent = h === 'win' ? '✓' : h === 'lose' ? '✗' : '—';
+  }
+
+  const bonusEl = document.getElementById('streakBonus');
+  if (state.streak >= 5) bonusEl.textContent = '🔥 ГОРЯЧАЯ СЕРИЯ x' + state.streak;
+  else if (state.streak >= 3) bonusEl.textContent = '⚡ СЕРИЯ x' + state.streak;
+  else bonusEl.textContent = '';
+}
+
+function updateLevelUI() {
+  let lvl = 0;
+  for (let i = LEVELS.length - 1; i >= 0; i--) {
+    if (state.xp >= LEVELS[i].xp) { lvl = i; break; }
+  }
+  state.level = lvl;
+  document.getElementById('levelDisplay').textContent = LEVELS[lvl].name;
+  const nextXp = lvl < LEVELS.length - 1 ? LEVELS[lvl + 1].xp : LEVELS[lvl].xp;
+  const pct = Math.min(100, (state.xp / nextXp) * 100);
+  document.getElementById('xpBar').style.width = pct + '%';
+  document.getElementById('xpDisplay').textContent = `XP: ${state.xp.toLocaleString()} / ${nextXp.toLocaleString()}`;
+}
+
+function updateButtons(enabled) {
+  document.getElementById('btnUp').disabled = !enabled;
+  document.getElementById('btnDown').disabled = !enabled;
+}
+
+function setPreset(val) {
+  const input = document.getElementById('betInput');
+  if (val === 'all') input.value = state.balance;
+  else input.value = Math.min(val, state.balance);
+}
+
+function multiplyBet(mult) {
+  const input = document.getElementById('betInput');
+  const cur = parseInt(input.value) || 0;
+  input.value = Math.min(Math.max(1, Math.round(cur * mult)), state.balance);
+}
+
+let toastTimeout;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ========== INIT ==========
+startRound();
+updateHUD();
+updateStreakUI();
+updateLevelUI();
+</script>
+</body>
+</html>
